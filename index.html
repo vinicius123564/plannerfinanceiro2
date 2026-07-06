@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planner Financeiro</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #0a0a0a;
+    --card: #131313;
+    --card2: #161616;
+    --border: #262626;
+    --text: #f2f2f2;
+    --muted: #6b6b6b;
+    --green: #4ade80;
+    --red: #f87171;
+    --blue: #7dd3fc;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    padding:24px 16px 80px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+
+  /* Summary cards */
+  .summary{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--border);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:24px;
+  }
+  .summary .card{
+    background:var(--card);
+    padding:18px 16px;
+  }
+  .label{
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--muted);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .big{
+    font-size:22px;
+    font-weight:700;
+  }
+  .sub{
+    font-size:11px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+  .green{color:var(--green);}
+  .red{color:var(--red);}
+
+  /* Sections */
+  .section{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    margin-bottom:16px;
+    overflow:hidden;
+  }
+  .section-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--card2);
+    padding:12px 16px;
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--muted);
+    text-transform:uppercase;
+  }
+  .section-header .total{
+    color:var(--blue);
+    font-size:13px;
+  }
+  .row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 16px;
+    border-top:1px solid var(--border);
+    gap:10px;
+  }
+  .row .name{
+    flex:1;
+    min-width:0;
+  }
+  .row .name input{
+    background:transparent;
+    border:none;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    width:100%;
+    outline:none;
+  }
+  .row .vals{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-shrink:0;
+  }
+  .badge{
+    font-size:11px;
+    padding:2px 8px;
+    border-radius:20px;
+    white-space:nowrap;
+  }
+  .badge.ok{background:rgba(74,222,128,0.15);color:var(--green);}
+  .badge.over{background:rgba(248,113,113,0.15);color:var(--red);}
+  .val-input{
+    background:transparent;
+    border:none;
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    text-align:right;
+    width:90px;
+    outline:none;
+  }
+  .val-input:focus, .row .name input:focus{
+    background:#1e1e1e;
+    border-radius:4px;
+    padding:2px 4px;
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    color:var(--muted);
+    cursor:pointer;
+    font-size:16px;
+    padding:0 2px;
+    line-height:1;
+  }
+  .del-btn:hover{color:var(--red);}
+
+  .budget-toggle{
+    font-size:11px;
+    color:var(--muted);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .budget-toggle:hover{color:var(--blue);}
+  .budget-row{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .budget-row input{
+    width:70px;
+    background:transparent;
+    border:1px solid var(--border);
+    border-radius:4px;
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    text-align:right;
+    padding:2px 4px;
+    outline:none;
+  }
+
+  .add-row{
+    display:flex;
+    gap:8px;
+    padding:12px 16px;
+    border-top:1px solid var(--border);
+  }
+  .add-row input{
+    background:#0e0e0e;
+    border:1px solid var(--border);
+    border-radius:6px;
+    color:var(--text);
+    padding:8px 10px;
+    font-size:13px;
+    outline:none;
+  }
+  .add-row input.name-input{flex:1; font-family:'Inter',sans-serif;}
+  .add-row input.value-input{width:100px; font-family:'JetBrains Mono',monospace;}
+  .add-row button{
+    background:var(--green);
+    color:#0a0a0a;
+    border:none;
+    border-radius:6px;
+    padding:8px 14px;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .add-row button:hover{opacity:0.85;}
+
+  .footer-note{
+    text-align:center;
+    color:var(--muted);
+    font-size:12px;
+    margin-top:20px;
+  }
+
+  h1{
+    font-size:16px;
+    font-weight:600;
+    color:var(--muted);
+    letter-spacing:0.5px;
+    margin:0 0 16px;
+  }
+
+  @media(max-width:480px){
+    .big{font-size:17px;}
+    .val-input{width:70px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💰 PLANNER FINANCEIRO</h1>
+
+  <div class="summary">
+    <div class="card">
+      <div class="label">Renda</div>
+      <div class="big green mono" id="totalRenda">R$ 0</div>
+      <div class="sub">mensal líquido</div>
+    </div>
+    <div class="card">
+      <div class="label">Gastos</div>
+      <div class="big mono" id="totalGastos">R$ 0</div>
+      <div class="sub">fixos + variáveis</div>
+    </div>
+    <div class="card">
+      <div class="label">Saldo</div>
+      <div class="big mono" id="totalSaldo">R$ 0</div>
+      <div class="sub" id="saldoSub">livre</div>
+    </div>
+  </div>
+
+  <!-- RENDA -->
+  <div class="section">
+    <div class="section-header">
+      <span>Renda</span>
+      <span class="total mono" id="rendaHeaderTotal">R$ 0</span>
+    </div>
+    <div id="rendaList"></div>
+    <div class="add-row">
+      <input type="text" class="name-input" id="rendaNameInput" placeholder="Nome (ex: Comissão)">
+      <input type="text" class="value-input" id="rendaValueInput" placeholder="0,00">
+      <button onclick="addRenda()">+ Adicionar</button>
+    </div>
+  </div>
+
+  <!-- FIXAS -->
+  <div class="section">
+    <div class="section-header">
+      <span>Fixas</span>
+      <span class="total mono" id="fixedHeaderTotal">R$ 0</span>
+    </div>
+    <div id="fixedList"></div>
+    <div class="add-row">
+      <input type="text" class="name-input" id="fixedNameInput" placeholder="Nome (ex: Internet)">
+      <input type="text" class="value-input" id="fixedValueInput" placeholder="0,00">
+      <button onclick="addFixed()">+ Adicionar</button>
+    </div>
+  </div>
+
+  <!-- VARIÁVEIS -->
+  <div class="section">
+    <div class="section-header">
+      <span>Variáveis</span>
+      <span class="total mono" id="varHeaderTotal">R$ 0</span>
+    </div>
+    <div id="varList"></div>
+    <div class="add-row">
+      <input type="text" class="name-input" id="varNameInput" placeholder="Nome (ex: Lazer)">
+      <input type="text" class="value-input" id="varValueInput" placeholder="0,00">
+      <button onclick="addVar()">+ Adicionar</button>
+    </div>
+  </div>
+
+  <div class="footer-note">Os dados ficam salvos automaticamente neste navegador (localStorage).</div>
+</div>
+
+<script>
+const STORAGE_KEY = 'plannerFinanceiroData_v1';
+
+function defaultData(){
+  return {
+    renda: [
+      {id: id(), name: 'Salário base', value: 2500}
+    ],
+    fixed: [
+      {id: id(), name: 'Financiamento moto', budget: 720, actual: 719.94, showBudget:false},
+      {id: id(), name: 'Conta de luz', budget: 400, actual: 586.47, showBudget:false},
+      {id: id(), name: 'Gasolina', budget: 100, actual: 100, showBudget:false},
+      {id: id(), name: 'Academia', budget: 149.90, actual: 149.90, showBudget:false},
+      {id: id(), name: 'Internet celular', budget: 100, actual: 130, showBudget:false}
+    ],
+    variable: [
+      {id: id(), name: 'Lazer / lanche / bebida', value: 0},
+      {id: id(), name: 'Outros variáveis', value: 0}
+    ]
+  };
+}
+
+function id(){ return Math.random().toString(36).slice(2,10); }
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){ console.error('Erro ao carregar dados', e); }
+  const d = defaultData();
+  saveData(d);
+  return d;
+}
+
+function saveData(d){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+  }catch(e){ console.error('Erro ao salvar dados', e); }
+}
+
+let data = loadData();
+
+function fmt(n){
+  n = Number(n) || 0;
+  return 'R$ ' + n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function parseInput(str){
+  if(str === null || str === undefined) return 0;
+  str = String(str).trim().replace(/[^\d,.-]/g,'');
+  str = str.replace(/\.(?=\d{3},)/g,'').replace(',', '.');
+  const n = parseFloat(str);
+  return isNaN(n) ? 0 : n;
+}
+
+function render(){
+  // RENDA
+  const rendaList = document.getElementById('rendaList');
+  rendaList.innerHTML = '';
+  let totalRenda = 0;
+  data.renda.forEach(item=>{
+    totalRenda += Number(item.value)||0;
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div class="name"><input type="text" value="${escapeHtml(item.name)}" onchange="updateName('renda','${item.id}',this.value)"></div>
+      <div class="vals">
+        <input class="val-input mono" value="${formatEditable(item.value)}" onchange="updateValue('renda','${item.id}',this.value)">
+        <button class="del-btn" onclick="removeItem('renda','${item.id}')">✕</button>
+      </div>`;
+    rendaList.appendChild(row);
+  });
+
+  // FIXED
+  const fixedList = document.getElementById('fixedList');
+  fixedList.innerHTML = '';
+  let totalFixed = 0;
+  data.fixed.forEach(item=>{
+    totalFixed += Number(item.actual)||0;
+    const diff = (Number(item.actual)||0) - (Number(item.budget)||0);
+    const over = diff > 0.004;
+    const wrap = document.createElement('div');
+    wrap.className = 'row';
+    wrap.style.flexWrap = 'wrap';
+    wrap.innerHTML = `
+      <div class="name"><input type="text" value="${escapeHtml(item.name)}" onchange="updateName('fixed','${item.id}',this.value)"></div>
+      <div class="vals">
+        ${over
+          ? `<span class="badge over">${fmt(diff)} acima</span>`
+          : `<span class="badge ok">ok</span>`}
+        <span class="budget-toggle" onclick="toggleBudget('${item.id}')" title="Ajustar orçado">⚙</span>
+        <input class="val-input mono" value="${formatEditable(item.actual)}" onchange="updateValue('fixed','${item.id}','actual',this.value)">
+        <button class="del-btn" onclick="removeItem('fixed','${item.id}')">✕</button>
+      </div>
+      ${item.showBudget ? `
+      <div class="budget-row" style="width:100%; justify-content:flex-end; padding-top:6px;">
+        <span>orçado:</span>
+        <input value="${formatEditable(item.budget)}" onchange="updateValue('fixed','${item.id}','budget',this.value)">
+      </div>` : ''}
+    `;
+    fixedList.appendChild(wrap);
+  });
+
+  // VARIABLE
+  const varList = document.getElementById('varList');
+  varList.innerHTML = '';
+  let totalVar = 0;
+  data.variable.forEach(item=>{
+    totalVar += Number(item.value)||0;
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div class="name"><input type="text" value="${escapeHtml(item.name)}" onchange="updateName('variable','${item.id}',this.value)"></div>
+      <div class="vals">
+        <input class="val-input mono" value="${formatEditable(item.value)}" onchange="updateValue('variable','${item.id}',this.value)">
+        <button class="del-btn" onclick="removeItem('variable','${item.id}')">✕</button>
+      </div>`;
+    varList.appendChild(row);
+  });
+
+  const totalGastos = totalFixed + totalVar;
+  const saldo = totalRenda - totalGastos;
+
+  document.getElementById('totalRenda').textContent = fmt(totalRenda);
+  document.getElementById('totalGastos').textContent = fmt(totalGastos);
+  document.getElementById('totalSaldo').textContent = fmt(saldo);
+  document.getElementById('totalSaldo').className = 'big mono ' + (saldo >= 0 ? 'green' : 'red');
+  document.getElementById('saldoSub').textContent = (saldo >= 0 ? '+' : '') + fmt(saldo).replace('R$ ','') + ' livre';
+
+  document.getElementById('rendaHeaderTotal').textContent = fmt(totalRenda);
+  document.getElementById('fixedHeaderTotal').textContent = fmt(totalFixed);
+  document.getElementById('varHeaderTotal').textContent = fmt(totalVar);
+}
+
+function formatEditable(n){
+  n = Number(n)||0;
+  return n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function updateName(section, itemId, value){
+  const item = data[section].find(i=>i.id===itemId);
+  if(item){ item.name = value; saveData(data); render(); }
+}
+
+function updateValue(section, itemId, a, b){
+  const item = data[section].find(i=>i.id===itemId);
+  if(!item) return;
+  if(section === 'fixed'){
+    const field = a; // 'actual' or 'budget'
+    item[field] = parseInput(b);
+  } else {
+    item.value = parseInput(a);
+  }
+  saveData(data);
+  render();
+}
+
+function removeItem(section, itemId){
+  data[section] = data[section].filter(i=>i.id!==itemId);
+  saveData(data);
+  render();
+}
+
+function toggleBudget(itemId){
+  const item = data.fixed.find(i=>i.id===itemId);
+  if(item){ item.showBudget = !item.showBudget; render(); }
+}
+
+function addRenda(){
+  const nameEl = document.getElementById('rendaNameInput');
+  const valEl = document.getElementById('rendaValueInput');
+  const name = nameEl.value.trim();
+  if(!name) return;
+  data.renda.push({id: id(), name, value: parseInput(valEl.value)});
+  nameEl.value=''; valEl.value='';
+  saveData(data); render();
+}
+
+function addFixed(){
+  const nameEl = document.getElementById('fixedNameInput');
+  const valEl = document.getElementById('fixedValueInput');
+  const name = nameEl.value.trim();
+  if(!name) return;
+  const v = parseInput(valEl.value);
+  data.fixed.push({id: id(), name, budget: v, actual: v, showBudget:false});
+  nameEl.value=''; valEl.value='';
+  saveData(data); render();
+}
+
+function addVar(){
+  const nameEl = document.getElementById('varNameInput');
+  const valEl = document.getElementById('varValueInput');
+  const name = nameEl.value.trim();
+  if(!name) return;
+  data.variable.push({id: id(), name, value: parseInput(valEl.value)});
+  nameEl.value=''; valEl.value='';
+  saveData(data); render();
+}
+
+render();
+</script>
+</body>
+</html>
